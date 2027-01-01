@@ -3,6 +3,9 @@ import './style.css';
 const W = 1500;
 const H = 280;
 const TOP = 860;
+const COACH_WIDTH = 258;
+// Distanza fra le due rotaie nell'immagine del binario, in pixel.
+const RAILS = 196;
 
 // Centri dei sedili misurati sulla foto, dal fondo verso la testa (destra).
 const columns = [
@@ -74,9 +77,9 @@ function place() {
   const [along, across] = portrait ? [innerHeight, innerWidth] : [innerWidth, innerHeight];
   document.body.style.setProperty('--along', `${along}px`);
   document.body.style.setProperty('--across', `${across}px`);
-  const scale = zoom
-    ? Math.min(along / (zoom.width + 90), across / 140, 5)
-    : Math.min((along * (portrait ? 0.74 : 0.96)) / W, (across * 0.86) / H);
+  const full = Math.min((along * (portrait ? 0.74 : 0.96)) / W, (across * 0.86) / H);
+  document.body.style.setProperty('--k', (full * COACH_WIDTH) / RAILS);
+  const scale = zoom ? Math.min(along / (zoom.width + 90), across / 140, 5) : full;
   const x = zoom ? zoom.x : W / 2;
   const y = zoom ? zoom.y - TOP : H / 2;
   const turn = portrait ? -90 : 0;
