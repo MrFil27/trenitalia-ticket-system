@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scegli il posto · concept non ufficiale</title>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Vista 3D della carrozza"></canvas>
+
+    <header class="card title">
+      <span class="badge">Concept non ufficiale</span>
+      <h1>Scegli il tuo posto</h1>
+      <p id="subtitle"></p>
+    </header>
+
+    <button id="back" class="card back" hidden>← Indietro</button>
+    <button id="pause" class="card pause" aria-pressed="false">Ferma paesaggio</button>
+
+    <nav class="card cars" aria-label="Carrozze">
+      <button id="prev" aria-label="Carrozza precedente">‹</button>
+      <span id="car-label"></span>
+      <button id="next" aria-label="Carrozza successiva">›</button>
+    </nav>
+
+    <ul class="card legend" aria-label="Legenda">
+      <li><i class="free"></i>Libero</li>
+      <li><i class="taken"></i>Occupato</li>
+      <li><i class="picked"></i>Selezionato</li>
+    </ul>
+
+    <aside class="card panel" id="panel" hidden>
+      <h2 id="seat-name"></h2>
+      <p id="seat-info"></p>
+      <button id="toggle"></button>
+    </aside>
+
+    <p class="card summary" id="summary" hidden></p>
+    <div id="tooltip" hidden></div>
+    <p id="hint" role="status"></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
