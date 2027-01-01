@@ -72,6 +72,8 @@ function place() {
   const portrait = innerWidth < innerHeight;
   document.body.classList.toggle('portrait', portrait);
   const [along, across] = portrait ? [innerHeight, innerWidth] : [innerWidth, innerHeight];
+  document.body.style.setProperty('--along', `${along}px`);
+  document.body.style.setProperty('--across', `${across}px`);
   const scale = zoom
     ? Math.min(along / (zoom.width + 90), across / 140, 5)
     : Math.min((along * (portrait ? 0.74 : 0.96)) / W, (across * 0.86) / H);
@@ -98,8 +100,6 @@ function render() {
   summary.textContent = picked.length ? `Posti selezionati ${picked.join(', ')}` : zoom ? 'Tocca un posto libero' : 'Tocca un gruppo di posti';
   place();
 }
-
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('ground').pause();
 
 back.onclick = () => {
   zoom = null;
