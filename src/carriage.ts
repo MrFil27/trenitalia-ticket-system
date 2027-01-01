@@ -5,9 +5,32 @@ import { buildBar, buildMeetingRoom, canvasPlane, quietDivider, tableFor } from 
 import { CLASS_MAT, MAT } from './materials';
 import type { Car } from './model';
 import { SeatView } from './seat';
+import { SALOON, windowSpans } from './windows';
 
-const { carLength: L, halfWidth: W, wall: T, sill, windowTop, wallTop, bayLength } = DIM;
+const { carLength: L, halfWidth: W, wall: T, sill, windowTop, wallTop } = DIM;
 const OUT = W + T;
+
+const frames = new Map<string, THREE.ExtrudeGeometry>();
+
+function frameGeometry(w: number, h: number, depth: number) {
+  const key = `${w.toFixed(3)},${depth}`;
+  let geo = frames.get(key);
+  if (!geo) {
+    const shape = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const x = w / 2 - 0.09, y = h / 2 - 0.05, r = 0.2;
+    const hole = new THREE.Path();
+    hole.moveTo(-x + r, -y);
+    hole.lineTo(x - r, -y).quadraticCurveTo(x, -y, x, -y + r);
+    hole.lineTo(x, y - r).quadraticCurveTo(x, y, x - r, y);
+    hole.lineTo(-x + r, y).quadraticCurveTo(-x, y, -x, y - r);
+    hole.lineTo(-x, -y + r).quadraticCurveTo(-x, -y, -x + r, -y);
+    shape.holes.push(hole);
+    geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+    geo.translate(0, 0, -depth / 2);
+    frames.set(key, geo);
+  }
+  return geo;
+}
 
 const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.14, 24).rotateX(Math.PI / 2);
 
@@ -99,10 +122,10 @@ export class CarriageView {
 
   private buildSides(lowerWall: THREE.Material) {
     const g = this.group;
-    const count = 10;
-    const span = count * bayLength;
-    const end = (L - span) / 2;
-    for (const side of [-1, 1]) {
+    const end = L / 2 - SALOON;
+    const height = windowTop - sill;
+    const middle = (sill + windowTop) / 2;
+    for (const side of [-1, 1] as const) {
       g.add(panel(side, 0, -0.04, sill, L, MAT.livery, lowerWall));
       g.add(panel(side, 0, windowTop, wallTop, L, MAT.silver, MAT.wall));
       g.add(box(L, 0.15, 0.27, MAT.livery, 0, wallTop + 0.03, side * (OUT + 0.02), 0.065));
@@ -110,23 +133,26 @@ export class CarriageView {
       for (const e of [-1, 1]) {
         const x = e * (L / 2 - end / 2);
         g.add(panel(side, x, sill, windowTop, end, MAT.livery, MAT.wall));
-        g.add(box(1.0, 1.92, 0.02, MAT.livery, x, 0.9, side * (OUT + 0.012)));
-        for (const dx of [-0.52, 0.52]) g.add(box(0.035, 1.92, 0.025, MAT.black, x + dx, 0.9, side * (OUT + 0.014)));
-        g.add(box(0.62, 0.62, 0.02, MAT.black, x, 1.28, side * (OUT + 0.026), 0.008));
+        g.add(box(0.86, 1.92, 0.02, MAT.livery, x, 0.9, side * (OUT + 0.012)));
+        for (const dx of [-0.45, 0.45]) g.add(box(0.03, 1.92, 0.025, MAT.black, x + dx, 0.9, side * (OUT + 0.014)));
+        g.add(box(0.52, 0.62, 0.02, MAT.black, x, 1.28, side * (OUT + 0.026), 0.008));
       }
-      for (let i = 0; i <= count; i++) {
-        g.add(panel(side, -span / 2 + i * bayLength, sill, windowTop, 0.28, MAT.black, MAT.wall));
-      }
-      for (let i = 0; i < count; i++) {
-        const x = -span / 2 + (i + 0.5) * bayLength;
-        const glass = box(bayLength - 0.28, windowTop - sill, 0.012, MAT.glass, x, (sill + windowTop) / 2, side * (W + T / 2));
+
+      windowSpans(this.car, side).forEach(([from, to], i) => {
+        const w = to - from;
+        const x = (from + to) / 2;
+        const inner = new THREE.Mesh(frameGeometry(w, height, T), MAT.wall);
+        inner.position.set(x, middle, side * (W + T / 2));
+        const outer = new THREE.Mesh(frameGeometry(w, height, 0.012), MAT.black);
+        outer.position.set(x, middle, side * (OUT + 0.006));
+        inner.castShadow = inner.receiveShadow = true;
+        const glass = box(w - 0.18, height - 0.1, 0.012, MAT.glass, x, middle, side * (W + T / 2));
         glass.castShadow = glass.receiveShadow = false;
-        g.add(glass);
-        g.add(box(bayLength - 0.28, 0.2, 0.02, MAT.blind, x, windowTop - 0.1, side * (W + 0.02), 0.006));
-        g.add(box(bayLength - 0.24, 0.05, 0.12, MAT.metal, x, sill, side * (W - 0.01), 0.02));
-        g.add(box(bayLength - 0.28, 0.05, 0.014, MAT.black, x, sill - 0.035, side * (OUT + 0.006)));
-        g.add(box(bayLength - 0.28, 0.05, 0.014, MAT.black, x, windowTop + 0.035, side * (OUT + 0.006)));
-      }
+        const blind = 0.1 + ((i * 7 + this.car.index) % 3) * 0.07;
+        g.add(inner, outer, glass);
+        g.add(box(w - 0.2, blind, 0.012, MAT.blind, x, windowTop - 0.05 - blind / 2, side * (W + 0.025)));
+        g.add(box(w - 0.18, 0.035, 0.11, MAT.metal, x, sill + 0.045, side * (W - 0.005), 0.015));
+      });
 
       g.add(box(L, 0.04, 0.012, MAT.white, 0, 0.18, side * (OUT + 0.007)));
       g.add(box(L, 0.34, 0.08, MAT.silver, 0, -0.41, side * (OUT - 0.06), 0.03));
@@ -139,13 +165,12 @@ export class CarriageView {
 
   private buildEnds() {
     const g = this.group;
-    const span = 10 * bayLength;
     for (const e of [-1, 1]) {
       const x = e * (L / 2 - 0.05);
       for (const side of [-1, 1]) {
         g.add(box(0.1, wallTop, W - 0.45, MAT.wall, x, wallTop / 2, side * (0.45 + (W - 0.45) / 2)));
         g.add(box(DIM.carGap / 2, wallTop - 0.1, 0.12, MAT.shell, e * (L / 2 + DIM.carGap / 4), wallTop / 2, side * 0.6, 0.04));
-        g.add(box(0.05, 1.5, 0.78, MAT.shell, e * (span / 2 + 0.06), 0.75, side * 0.98, 0.02));
+        g.add(box(0.05, 1.5, 0.78, MAT.shell, e * (SALOON + 0.06), 0.75, side * 0.98, 0.02));
       }
     }
   }

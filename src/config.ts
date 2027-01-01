@@ -10,12 +10,12 @@ export const CLASS_NAME: Record<CarClass, string> = {
   standard: 'Standard',
 };
 
-export const UPHOLSTERY: Record<CarClass, { fabric: number; cover: number; floor: number; lowerWall: number }> = {
-  executive: { fabric: 0xb48a50, cover: 0x80592e, floor: 0x35261f, lowerWall: 0x4a372b },
-  business: { fabric: 0x8f7a68, cover: 0x16357e, floor: 0x54443a, lowerWall: 0x83756a },
-  bistro: { fabric: 0x8f7a68, cover: 0x16357e, floor: 0x54443a, lowerWall: 0x83756a },
-  premium: { fabric: 0x8d8580, cover: 0xa3132a, floor: 0x3d3a3a, lowerWall: 0xb9b5b0 },
-  standard: { fabric: 0x9b9da1, cover: 0xe85a14, floor: 0x3d3a3a, lowerWall: 0xb9b5b0 },
+export const UPHOLSTERY: Record<CarClass, { fabric: number; cover: number; shell: number; floor: number; lowerWall: number }> = {
+  executive: { fabric: 0xb48a50, cover: 0x80592e, shell: 0x9c7643, floor: 0x35261f, lowerWall: 0x4a372b },
+  business: { fabric: 0x8f7a68, cover: 0x16357e, shell: 0x6b5d52, floor: 0x54443a, lowerWall: 0x83756a },
+  bistro: { fabric: 0x8f7a68, cover: 0x16357e, shell: 0x6b5d52, floor: 0x54443a, lowerWall: 0x83756a },
+  premium: { fabric: 0x8d8580, cover: 0xa3132a, shell: 0x7b7d83, floor: 0x3d3a3a, lowerWall: 0xb9b5b0 },
+  standard: { fabric: 0x9b9da1, cover: 0xe85a14, shell: 0x80838a, floor: 0x3d3a3a, lowerWall: 0xb9b5b0 },
 };
 
 export const COLORS = {

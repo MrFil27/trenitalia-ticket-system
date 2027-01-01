@@ -32,15 +32,15 @@ export function overviewPose(car: number, aspect: number): Pose {
 export function bayPose(bay: Bay, aspect: number): Pose {
   const x = carCenterX(bay.car) + bay.x;
   const target = v(x, 0.7, bay.z * 0.9);
-  const offset = v(-1.25, 3.1, -bay.side * 2.15);
+  const offset = v(-1.25, 3.1, -bay.side * (bay.z ? 2.15 : 0.7));
   offset.multiplyScalar(Math.max(1, 1.15 / aspect));
   return lookPose(target.clone().add(offset), target, 45);
 }
 
 export function outsidePose(aspect: number): Pose {
   const tip = carCenterX(0) + DIM.carLength / 2 + DIM.carGap + END_LENGTH;
-  const target = v(tip - 9, 0.7, 0);
-  const offset = v(12, 2.6, 10).multiplyScalar(Math.max(1, 1.2 / aspect));
+  const target = v(tip - 11, 0.7, 0);
+  const offset = v(15, 3.4, 13).multiplyScalar(Math.max(1, 1.2 / aspect));
   return lookPose(target.clone().add(offset), target, 42);
 }
 

@@ -19,6 +19,9 @@ export const MAT = {
   blind: std(0xd3d1cc, 0.95),
   metal: std(COLORS.metal, 0.3, 0.85),
   shell: std(COLORS.shell, 0.45, 0.25),
+  armrest: std(0x26282c, 0.5, 0.2),
+  seam: std(0x4a4a4e, 0.8),
+  windshield: std(0x0c1218, 0.04, 0.9, { envMapIntensity: 1.6 }),
   tableTop: std(0x17181b, 0.18, 0.35),
   stone: std(0x2a201c, 0.15, 0.3),
   counter: std(0xa8a29a, 0.5, 0.2),
@@ -34,17 +37,19 @@ export const MAT = {
   screen: new THREE.MeshBasicMaterial({ color: 0x2f6fd6 }),
 };
 
-const darken = (color: number, amount: number) => new THREE.Color(color).lerp(new THREE.Color(0x15161a), amount).getHex();
 
 export const CLASS_MAT = {} as Record<CarClass, {
   floor: THREE.Material;
   lowerWall: THREE.Material;
-  seat: Record<SeatState, { fabric: THREE.Material; cover: THREE.Material }>;
+  seat: Record<SeatState, Record<'fabric' | 'cover' | 'shell', THREE.Material>>;
 }>;
+
+const darken = (color: number, amount: number) => new THREE.Color(color).lerp(new THREE.Color(0x15161a), amount).getHex();
 
 const picked = {
   fabric: std(COLORS.picked, 0.45, 0.05, { emissive: COLORS.picked, emissiveIntensity: 0.3 }),
   cover: std(0xffffff, 0.4),
+  shell: std(darken(COLORS.picked, 0.35), 0.4, 0.2),
 };
 
 for (const [kind, u] of Object.entries(UPHOLSTERY) as [CarClass, (typeof UPHOLSTERY)[CarClass]][]) {
@@ -52,8 +57,8 @@ for (const [kind, u] of Object.entries(UPHOLSTERY) as [CarClass, (typeof UPHOLST
     floor: std(u.floor, 0.95),
     lowerWall: std(u.lowerWall, 0.7),
     seat: {
-      free: { fabric: std(u.fabric, 0.45, 0.08), cover: std(u.cover, 0.5) },
-      taken: { fabric: std(darken(u.fabric, 0.65), 0.7), cover: std(darken(u.cover, 0.6), 0.8) },
+      free: { fabric: std(u.fabric, 0.42, 0.08), cover: std(u.cover, 0.55), shell: std(u.shell, 0.22, 0.45) },
+      taken: { fabric: std(darken(u.fabric, 0.65), 0.7), cover: std(darken(u.cover, 0.6), 0.8), shell: std(darken(u.shell, 0.55), 0.5, 0.3) },
       picked,
     },
   };
