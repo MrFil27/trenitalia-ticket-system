@@ -1,21 +1,32 @@
+export type CarClass = 'executive' | 'business' | 'bistro' | 'premium' | 'standard';
+
+export const CARS: CarClass[] = ['executive', 'business', 'bistro', 'premium', 'standard', 'standard', 'standard', 'standard'];
+
+export const CLASS_NAME: Record<CarClass, string> = {
+  executive: 'Executive',
+  business: 'Business',
+  bistro: 'Business e Bar',
+  premium: 'Premium',
+  standard: 'Standard',
+};
+
+export const UPHOLSTERY: Record<CarClass, { fabric: number; cover: number; floor: number; lowerWall: number }> = {
+  executive: { fabric: 0xb48a50, cover: 0x80592e, floor: 0x35261f, lowerWall: 0x4a372b },
+  business: { fabric: 0x8f7a68, cover: 0x16357e, floor: 0x54443a, lowerWall: 0x83756a },
+  bistro: { fabric: 0x8f7a68, cover: 0x16357e, floor: 0x54443a, lowerWall: 0x83756a },
+  premium: { fabric: 0x8d8580, cover: 0xa3132a, floor: 0x3d3a3a, lowerWall: 0xb9b5b0 },
+  standard: { fabric: 0x9b9da1, cover: 0xe85a14, floor: 0x3d3a3a, lowerWall: 0xb9b5b0 },
+};
+
 export const COLORS = {
-  livery: 0xb3001b,
-  liveryDark: 0x6e0012,
-  stripe: 0xd9dce1,
-  glass: 0x22303c,
-  interiorWall: 0xe9e6e0,
-  floor: 0x4a4d55,
-  aisle: 0x6b1822,
-  table: 0xf1ede5,
+  livery: 0xc20d1e,
+  silver: 0xc3c7cc,
+  white: 0xf1f1ee,
+  black: 0x101318,
+  interiorWall: 0xe6e4df,
   metal: 0xb9bec6,
-  shell: 0x3a3d44,
-  trim: 0xe8731c,
-  seatFree: 0x8f9bab,
-  coverFree: 0x2f9e6b,
-  seatTaken: 0x454850,
-  coverTaken: 0x2c2e34,
-  seatPicked: 0xf2a900,
-  coverPicked: 0xb3001b,
+  shell: 0x55585e,
+  picked: 0x14a34a,
 };
 
 export const DIM = {
@@ -26,19 +37,9 @@ export const DIM = {
   sill: 0.78,
   windowTop: 1.72,
   wallTop: 2.02,
-  bays: 9,
   bayLength: 2.15,
   seatX: 0.7,
-  windowZ: 1.12,
-  aisleZ: 0.59,
   groundY: -1.45,
 };
-
-export const FIRST_CAR = 5;
-
-export const CAR_COUNT = Math.min(
-  4,
-  Math.max(1, Math.floor(Number(new URLSearchParams(location.search).get('carrozze'))) || 1),
-);
 
 export const carCenterX = (i: number) => -i * (DIM.carLength + DIM.carGap);

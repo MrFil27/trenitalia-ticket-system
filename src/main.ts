@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { bayPose, CameraRig, overviewPose, seatPose } from './camera';
+import { bayPose, CameraRig, outsidePose, overviewPose, seatPose } from './camera';
 import { CarriageView } from './carriage';
-import { carCenterX, CAR_COUNT, DIM, FIRST_CAR } from './config';
+import { carCenterX, CARS, CLASS_NAME, UPHOLSTERY } from './config';
 import { buildEnds } from './ends';
 import { TRAIN, type Bay } from './model';
 import { buildScenery, buildSky } from './scenery';
@@ -43,7 +43,7 @@ const cars = TRAIN.map((c) => new CarriageView(c));
 scene.add(sky, scenery.group, buildEnds(), ...cars.map((c) => c.group));
 
 const outline = new THREE.LineSegments(
-  new THREE.EdgesGeometry(new THREE.BoxGeometry(DIM.bayLength - 0.04, 1.34, 1.12)),
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
   new THREE.LineBasicMaterial({ color: 0xffd257 }),
 );
 outline.visible = false;
@@ -51,15 +51,17 @@ scene.add(outline);
 
 type View =
   | { mode: 'overview' }
+  | { mode: 'outside' }
   | { mode: 'bay'; bay: Bay }
   | { mode: 'seat'; seat: SeatView };
 let view: View = { mode: 'overview' };
-let car = 0;
+let car = 4;
 let paused = false;
 const look = { yaw: 0, pitch: 0 };
 const picked = new Set<SeatView>();
 
 function targetPose() {
+  if (view.mode === 'outside') return outsidePose(camera.aspect);
   if (view.mode === 'bay') return bayPose(view.bay, camera.aspect);
   if (view.mode === 'seat') return seatPose(view.seat.seat, camera.aspect, look.yaw, look.pitch);
   return overviewPose(car, camera.aspect);
@@ -75,8 +77,8 @@ function go(next: View, duration?: number) {
 }
 
 function goToCar(next: number) {
-  if (next < 0 || next >= CAR_COUNT) {
-    flash(CAR_COUNT === 1 ? 'Questa versione ha una sola carrozza' : 'Non ci sono altre carrozze');
+  if (next < 0 || next >= CARS.length) {
+    flash('Non ci sono altre carrozze');
     return;
   }
   car = next;
@@ -87,9 +89,10 @@ const where = (s: SeatView) => `posto ${s.seat.row}${s.seat.letter}`;
 let hintTimer = 0;
 
 const HINTS = {
-  overview: 'Clicca una baia da 4 posti',
+  overview: 'Clicca un gruppo di posti',
   bay: 'Clicca un posto libero per sederti',
   seat: 'Trascina per guardarti intorno',
+  outside: 'Vista esterna del treno',
 };
 
 function flash(text: string) {
@@ -101,23 +104,28 @@ function flash(text: string) {
 function refreshUi() {
   const carData = TRAIN[car];
   const free = carData.bays.flatMap((b) => b.seats).filter((s) => s.state === 'free').length;
-  $('subtitle').textContent = `Carrozza ${FIRST_CAR + car} · Standard · ${free} posti liberi`;
-  $('car-label').textContent = CAR_COUNT === 1 ? `Carrozza ${FIRST_CAR}` : `Carrozza ${FIRST_CAR + car} (${car + 1} di ${CAR_COUNT})`;
+  $('subtitle').textContent = `Carrozza ${car + 1} · ${CLASS_NAME[carData.kind]} · ${free} posti liberi`;
+  $('car-label').textContent = `Carrozza ${car + 1} di ${CARS.length}`;
   $<HTMLButtonElement>('prev').disabled = car === 0;
-  $<HTMLButtonElement>('next').disabled = car === CAR_COUNT - 1;
+  $<HTMLButtonElement>('next').disabled = car === CARS.length - 1;
   $('back').hidden = view.mode === 'overview';
+  $('outside').hidden = view.mode !== 'overview';
+  const { fabric, cover } = UPHOLSTERY[carData.kind];
+  const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+  $('legend-free').style.background = hex(fabric);
+  $('legend-free').style.boxShadow = `inset 0 5px ${hex(cover)}`;
   $('hint').textContent = HINTS[view.mode];
 
   $('panel').hidden = view.mode !== 'seat';
   if (view.mode === 'seat') {
     const { seat } = view.seat;
-    $('seat-name').textContent = `Carrozza ${FIRST_CAR + seat.car}, ${where(view.seat)}`;
+    $('seat-name').textContent = `Carrozza ${seat.car + 1}, ${where(view.seat)}`;
     $('seat-info').textContent = `${seat.window ? 'Finestrino' : 'Corridoio'} · ${seat.facing === 1 ? 'nel senso di marcia' : 'contrario al senso di marcia'}`;
     $('toggle').textContent = seat.state === 'picked' ? 'Deseleziona posto' : 'Seleziona posto';
   }
 
   $('summary').hidden = picked.size === 0;
-  $('summary').textContent = `Posti selezionati ${[...picked].map((s) => `C${FIRST_CAR + s.seat.car} ${s.seat.row}${s.seat.letter}`).join(', ')}`;
+  $('summary').textContent = `Posti selezionati ${[...picked].map((s) => `C${s.seat.car + 1} ${s.seat.row}${s.seat.letter}`).join(', ')}`;
 }
 
 function setPicked(s: SeatView, on: boolean) {
@@ -127,6 +135,7 @@ function setPicked(s: SeatView, on: boolean) {
   refreshUi();
 }
 
+$('outside').onclick = () => go({ mode: 'outside' }, 2);
 $('back').onclick = () => go({ mode: 'overview' });
 $('prev').onclick = () => goToCar(car - 1);
 $('next').onclick = () => goToCar(car + 1);
@@ -199,7 +208,8 @@ canvas.addEventListener('pointermove', (e) => {
   canvas.style.cursor = view.mode === 'seat' ? 'grab' : 'default';
   if (view.mode === 'overview' || (view.mode === 'bay' && bay && bay !== view.bay)) {
     if (bay) {
-      outline.position.set(carCenterX(car) + bay.x, 0.68, bay.side * 0.87);
+      outline.position.set(carCenterX(car) + bay.x, 0.68, bay.z);
+      outline.scale.set(bay.sizeX - 0.04, 1.34, bay.sizeZ);
       outline.visible = true;
       const free = bay.seats.filter((s) => s.state === 'free').length;
       text = free === 1 ? '1 posto libero' : `${free} posti liberi`;
@@ -251,13 +261,17 @@ renderer.setAnimationLoop((now) => {
   const focus = camera.position.x;
   scenery.update(paused ? 0 : dt, focus);
   sky.position.copy(camera.position);
-  sun.target.position.set(carCenterX(car), 0, 0);
-  sun.position.set(carCenterX(car) + 8, 18, 9);
+  const lit = view.mode === 'outside' ? carCenterX(0) + 20 : carCenterX(car);
+  sun.target.position.set(lit, 0, 0);
+  sun.position.set(lit + 8, 18, 9);
 
   const seated = view.mode === 'seat' && camera.position.y < 2.2;
-  for (const c of cars) {
+  const outside = view.mode === 'outside' && !rig.busy;
+  for (const [i, c] of cars.entries()) {
     c.ceiling.visible = seated;
-    for (const s of c.seats) s.update(timer.getElapsed(), !seated);
+    c.roof.visible = outside;
+    c.interior.visible = !outside && Math.abs(i - car) <= 1;
+    if (c.interior.visible) for (const s of c.seats) s.update(timer.getElapsed(), !seated);
   }
   renderer.render(scene, camera);
 });

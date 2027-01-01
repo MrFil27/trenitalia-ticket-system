@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { carCenterX, DIM } from './config';
+import { END_LENGTH } from './ends';
 import type { Bay, Seat } from './model';
 
 export interface Pose {
@@ -22,7 +23,7 @@ export function overviewPose(car: number, aspect: number): Pose {
   const portrait = aspect < 0.9;
   const length = DIM.carLength * 0.54;
   const dist = portrait ? Math.max(length / half * 1.35, 3 / (half * aspect)) : Math.max(length / (half * aspect), 5 / half);
-  const tilt = 0.3;
+  const tilt = 0.12;
   const position = v(x, Math.cos(tilt) * dist, Math.sin(tilt) * dist);
   if (portrait) position.set(x - Math.sin(tilt) * dist, Math.cos(tilt) * dist, 0);
   return lookPose(position, v(x, 0.5, 0), fov, portrait ? v(1, 0, 0) : v(0, 1, 0));
@@ -30,10 +31,17 @@ export function overviewPose(car: number, aspect: number): Pose {
 
 export function bayPose(bay: Bay, aspect: number): Pose {
   const x = carCenterX(bay.car) + bay.x;
-  const target = v(x, 0.7, bay.side * 0.8);
+  const target = v(x, 0.7, bay.z * 0.9);
   const offset = v(-1.25, 3.1, -bay.side * 2.15);
   offset.multiplyScalar(Math.max(1, 1.15 / aspect));
   return lookPose(target.clone().add(offset), target, 45);
+}
+
+export function outsidePose(aspect: number): Pose {
+  const tip = carCenterX(0) + DIM.carLength / 2 + DIM.carGap + END_LENGTH;
+  const target = v(tip - 9, 0.7, 0);
+  const offset = v(12, 2.6, 10).multiplyScalar(Math.max(1, 1.2 / aspect));
+  return lookPose(target.clone().add(offset), target, 42);
 }
 
 export const LOOK = { yaw: 0, pitch: -0.24 };

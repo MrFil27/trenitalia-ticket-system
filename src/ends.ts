@@ -1,22 +1,23 @@
 import * as THREE from 'three';
-import { carCenterX, CAR_COUNT, DIM } from './config';
 import { bogies } from './carriage';
-import { box } from './geometry';
+import { carCenterX, CARS, COLORS, DIM } from './config';
 import { MAT } from './materials';
 
-const W = DIM.halfWidth + DIM.wall;
-const RING = 40;
+const W = DIM.halfWidth + DIM.wall + 0.05;
+const RING = 64;
+export const END_LENGTH = 17;
+const NOSE = 9;
 
-function loft(length: number, nose: number) {
-  const steps = 48;
+function loft() {
+  const steps = 96;
   const pos: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i <= steps; i++) {
-    const x = (i / steps) * length;
-    const t = Math.max(0, (x - (length - nose)) / nose);
-    const width = W * Math.max(0.06, Math.pow(1 - Math.pow(t, 2.6), 0.6));
-    const top = 2.4 - 2.25 * Math.pow(t, 1.5);
-    const bottom = -0.3 + 0.12 * t;
+    const x = (i / steps) * END_LENGTH;
+    const t = Math.max(0, (x - (END_LENGTH - NOSE)) / NOSE);
+    const width = W * Math.max(0.06, Math.pow(1 - Math.pow(t, 2.4), 0.6));
+    const top = 2.43 - 2.25 * Math.pow(t, 1.35);
+    const bottom = -0.56 + 0.3 * t * t;
     for (let j = 0; j < RING; j++) {
       const a = (j / RING) * Math.PI * 2;
       const c = Math.cos(a), s = Math.sin(a);
@@ -41,42 +42,54 @@ function loft(length: number, nose: number) {
   return geo;
 }
 
-function endCar(length: number, nose: number) {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(loft(length, nose), MAT.livery);
-  body.castShadow = body.receiveShadow = true;
-  g.add(body);
-  const straight = length - nose;
-  for (const side of [-1, 1]) {
-    g.add(box(straight, 0.72, 0.03, MAT.darkGlass, straight / 2, 1.25, side * (W + 0.005)));
-    g.add(box(straight, 0.09, 0.03, MAT.stripe, straight / 2, 0.5, side * (W + 0.01)));
-  }
-  g.add(box(straight - 1.5, 0.08, 1.5, MAT.shell, straight / 2, 2.4, 0, 0.03));
-  const windshield = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), MAT.darkGlass);
-  windshield.scale.set(1.5, 0.28, 0.72);
-  windshield.position.set(straight + nose * 0.42, 1.72, 0);
-  windshield.rotation.z = -0.27;
-  g.add(windshield);
-  return g;
+/** La livrea del muso è calcolata per pixel, così le linee restano nette. */
+function noseLivery() {
+  const material = MAT.livery.clone();
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.silver = { value: new THREE.Color(COLORS.silver) };
+    shader.uniforms.black = { value: new THREE.Color(COLORS.black) };
+    shader.vertexShader = `varying vec3 vBody;\n${shader.vertexShader}`.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvBody = position;',
+    );
+    shader.fragmentShader = `uniform vec3 silver; uniform vec3 black; varying vec3 vBody;\n${shader.fragmentShader}`.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      float t = (vBody.x - ${(END_LENGTH - NOSE).toFixed(1)}) / ${NOSE.toFixed(1)};
+      float y = vBody.y;
+      float nose = clamp(t, 0.0, 1.0);
+      float top = 2.43 - 2.25 * pow(nose, 1.35);
+      float width = ${W.toFixed(3)} * max(0.06, pow(max(0.0, 1.0 - pow(nose, 2.4)), 0.6));
+      if (t < -0.02 && y > 0.74 && y < 1.76 && mod(vBody.x, 1.9) > 0.14) diffuseColor.rgb = black;
+      if (t < -0.02 && y > 1.79 && y < 1.99) diffuseColor.rgb = silver;
+      if (abs(y - (0.35 + (0.4 - t) * 2.6)) < 0.2 && t > -0.22 && t < 0.4) diffuseColor.rgb = silver;
+      if (t >= 0.38 && y > 0.22 + 0.1 * t && y < 0.62) diffuseColor.rgb = silver;
+      if (t > 0.04 && t < 0.5 && y > top - 0.42 && abs(vBody.z) < width * 0.74) diffuseColor.rgb = black;
+      if (t > 0.55 && t < 0.74 && abs(y - (1.22 - 0.8 * (t - 0.55))) < 0.07 && abs(vBody.z) > width * 0.55) diffuseColor.rgb = black;
+      if (y < -0.24) diffuseColor.rgb = silver;`,
+    );
+  };
+  return material;
 }
 
 export function buildEnds() {
   const group = new THREE.Group();
-  const length = 17;
   const offset = DIM.carLength / 2 + DIM.carGap;
-
-  const head = endCar(length, 7.5);
-  head.position.x = carCenterX(0) + offset;
-  const tail = endCar(length, 7.5);
-  tail.rotation.y = Math.PI;
-  tail.position.x = carCenterX(CAR_COUNT - 1) - offset;
-
-  for (const car of [head, tail]) {
+  const geometry = loft();
+  const material = noseLivery();
+  const make = (x: number, turn: number) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(geometry, material);
+    body.castShadow = body.receiveShadow = true;
     const wheels = new THREE.Group();
-    bogies(wheels, length);
-    wheels.position.x = length / 2 - 1;
-    car.add(wheels);
-    group.add(car);
-  }
+    bogies(wheels, END_LENGTH);
+    wheels.position.x = END_LENGTH / 2 - 1;
+    g.add(body, wheels);
+    g.position.x = x;
+    g.rotation.y = turn;
+    group.add(g);
+  };
+  make(carCenterX(0) + offset, 0);
+  make(carCenterX(CARS.length - 1) - offset, Math.PI);
   return group;
 }

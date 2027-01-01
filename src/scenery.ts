@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { carCenterX, CAR_COUNT, DIM } from './config';
+import { carCenterX, CARS, DIM } from './config';
 
 const SPAN = 480;
 const TILE = 160;
@@ -86,7 +86,7 @@ export function buildScenery() {
   group.add(ground);
 
   const length = 900;
-  const center = carCenterX(CAR_COUNT - 1) / 2;
+  const center = carCenterX(CARS.length - 1) / 2;
   const tracks = [0, -4.6];
   for (const z of tracks) {
     const bed = new THREE.Mesh(new THREE.BoxGeometry(length, 0.16, 3.4), mat(0x8b857c, 1));

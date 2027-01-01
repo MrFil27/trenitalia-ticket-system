@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { box } from './geometry';
-import { MAT, SEAT_MAT } from './materials';
+import { CLASS_MAT, MAT } from './materials';
 import type { Seat, SeatState } from './model';
 
 const sphere = new THREE.SphereGeometry(0.115, 20, 14);
 const hairCap = new THREE.SphereGeometry(0.123, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
 const torso = new THREE.CapsuleGeometry(0.15, 0.28, 6, 14);
+const swivel = new THREE.CylinderGeometry(0.24, 0.3, 0.06, 28);
+const ringGeo = new THREE.TorusGeometry(0.32, 0.018, 8, 40);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x7dffa8 });
 
 function part(geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number) {
   const m = new THREE.Mesh(geo, mat);
@@ -35,40 +38,64 @@ export class SeatView {
   readonly hit: THREE.Mesh;
   private fabric: THREE.Mesh[] = [];
   private cover: THREE.Mesh[] = [];
-  private ring: THREE.Mesh;
+  private ring = new THREE.Mesh(ringGeo, ringMat);
 
   constructor(readonly seat: Seat) {
     const g = this.group;
-    const { fabric, cover } = SEAT_MAT[seat.state];
-    const add = (list: THREE.Mesh[] | null, m: THREE.Mesh) => {
-      list?.push(m);
-      g.add(m);
-      return m;
+    const mats = CLASS_MAT[seat.kind].seat[seat.state];
+    const lounge = seat.kind === 'executive';
+    const width = lounge ? 1.45 : seat.kind === 'business' || seat.kind === 'bistro' ? 1.1 : 1;
+    const chair = new THREE.Group();
+    chair.scale.z = width;
+
+    const add = (mesh: THREE.Mesh, list?: THREE.Mesh[]) => {
+      list?.push(mesh);
+      chair.add(mesh);
+      return mesh;
     };
-    add(null, box(0.12, 0.34, 0.34, MAT.metal, -0.05, 0.19, 0, 0.03));
-    add(null, box(0.52, 0.07, 0.5, MAT.shell, 0, 0.39, 0, 0.03));
-    add(this.fabric, box(0.5, 0.12, 0.44, fabric, 0.03, 0.46, 0, 0.055));
-    const shell = add(null, box(0.07, 0.8, 0.5, MAT.shell, -0.32, 0.86, 0, 0.032));
-    const back = add(this.fabric, box(0.11, 0.7, 0.44, fabric, -0.25, 0.86, 0, 0.05));
-    shell.rotation.z = back.rotation.z = 0.08;
-    add(null, box(0.082, 0.028, 0.47, MAT.trim, -0.352, 1.24, 0, 0.01));
-    add(this.fabric, box(0.13, 0.22, 0.34, fabric, -0.26, 1.2, 0, 0.06));
-    add(this.cover, box(0.02, 0.13, 0.28, cover, -0.188, 1.22, 0, 0.008));
-    for (const z of [-0.245, 0.245]) add(null, box(0.4, 0.06, 0.045, MAT.shell, -0.05, 0.62, z, 0.02));
+    const fabric = (w: number, h: number, d: number, x: number, y: number, z: number, r: number) =>
+      add(box(w, h, d, mats.fabric, x, y, z, r), this.fabric);
+
+    if (lounge) add(part(swivel, MAT.metal, 0, 0.05));
+    add(box(0.16, 0.34, 0.3, MAT.metal, -0.05, 0.2, 0, 0.04));
+    add(box(0.52, 0.08, 0.48, MAT.shell, 0, 0.39, 0, 0.035));
+    fabric(0.52, 0.13, 0.4, 0.03, 0.47, 0, 0.06);
+
+    const lean = lounge ? 0.16 : 0.08;
+    const back = new THREE.Group();
+    back.position.set(-0.22, 0.46, 0);
+    back.rotation.z = lean;
+    chair.add(back);
+    const onBack = (mesh: THREE.Mesh, list?: THREE.Mesh[]) => {
+      list?.push(mesh);
+      back.add(mesh);
+    };
+    onBack(box(0.06, 0.74, 0.46, MAT.shell, -0.09, 0.36, 0, 0.028));
+    onBack(box(0.11, 0.66, 0.4, mats.fabric, -0.015, 0.33, 0, 0.052), this.fabric);
+    onBack(box(0.13, 0.28, 0.4, mats.fabric, -0.025, 0.76, 0, 0.06), this.fabric);
+    for (const z of [-0.2, 0.2]) onBack(box(0.15, 0.22, 0.06, mats.fabric, 0, 0.76, z, 0.028), this.fabric);
+    onBack(box(0.19, 0.17, 0.27, mats.cover, -0.036, 0.82, 0, 0.035), this.cover);
+
+    for (const z of [-0.235, 0.235]) {
+      if (lounge) {
+        fabric(0.54, 0.24, 0.1, 0, 0.53, z, 0.045);
+        add(box(0.1, 0.05, 0.1, MAT.metal, 0.27, 0.65, z, 0.02));
+      } else {
+        add(box(0.4, 0.055, 0.055, MAT.shell, -0.04, 0.63, z, 0.022));
+        add(box(0.08, 0.06, 0.06, MAT.metal, 0.17, 0.63, z, 0.022));
+      }
+    }
+    g.add(chair);
 
     if (seat.state === 'taken') g.add(passenger(seat.row + seat.letter.charCodeAt(0)));
 
-    this.ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.3, 0.018, 8, 40),
-      new THREE.MeshBasicMaterial({ color: 0xffd257 }),
-    );
     this.ring.rotation.x = Math.PI / 2;
-    this.ring.position.y = 0.54;
+    this.ring.position.y = 0.55;
     this.ring.visible = false;
     g.add(this.ring);
 
-    this.hit = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.3, 0.52), new THREE.MeshBasicMaterial());
-    this.hit.position.set(-0.04, 0.68, 0);
+    this.hit = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.4, 0.52 * width), ringMat);
+    this.hit.position.set(-0.04, 0.72, 0);
     this.hit.visible = false; // il Raycaster lo colpisce comunque
     this.hit.userData.seat = this;
     g.add(this.hit);
@@ -79,8 +106,9 @@ export class SeatView {
 
   setState(state: SeatState) {
     this.seat.state = state;
-    for (const m of this.fabric) m.material = SEAT_MAT[state].fabric;
-    for (const m of this.cover) m.material = SEAT_MAT[state].cover;
+    const mats = CLASS_MAT[this.seat.kind].seat[state];
+    for (const m of this.fabric) m.material = mats.fabric;
+    for (const m of this.cover) m.material = mats.cover;
   }
 
   update(time: number, showRing: boolean) {
