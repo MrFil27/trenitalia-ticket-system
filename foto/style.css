@@ -5,8 +5,8 @@ body { margin: 0; overflow: hidden; height: 100dvh; background: #56703f; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid #f2a900; outline-offset: 1px; }
 
-#ground { position: fixed; left: 50%; top: 50%; width: var(--along); height: var(--across); translate: -50% -50%; overflow: hidden; }
-#ground div { --tile: calc(var(--k) * 3688px); width: calc(var(--along) + var(--tile)); height: 100%; background: url(./paesaggio.webp) repeat-x 0 calc(var(--across) / 2 - var(--k) * 998px); background-size: var(--tile) auto; will-change: transform; animation: run 3s linear infinite; }
+#ground { position: fixed; left: 50%; top: 50%; width: calc(var(--along) * 2); height: var(--across); translate: -50% -50%; overflow: hidden; transition: transform .9s cubic-bezier(.65,0,.35,1); }
+#ground div { --tile: calc(var(--k) * 3688px); width: calc(100% + var(--tile)); height: 100%; background: url(./paesaggio.webp) repeat-x 0 calc(var(--across) / 2 - var(--k) * 998px); background-size: var(--tile) auto; animation: run 3s linear infinite; }
 .portrait #ground { rotate: -90deg; }
 @keyframes run { to { transform: translateX(calc(var(--tile) * -1)); } }
 
@@ -42,4 +42,4 @@ button:focus-visible { outline: 3px solid #f2a900; outline-offset: 1px; }
 .portrait .back { top: 10px; right: 10px; }
 .portrait .legend { left: 50%; translate: -50% 0; bottom: 10px; white-space: nowrap; }
 .portrait .summary { right: 10px; bottom: 64px; }
-@media (prefers-reduced-motion: reduce) { #stage { transition: none; } #ground div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #stage, #ground { transition: none; } #ground div { animation: none; } }

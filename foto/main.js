@@ -3,7 +3,7 @@ import './style.css';
 const W = 1500;
 const H = 280;
 const TOP = 860;
-const COACH_WIDTH = 258;
+const COACH_WIDTH = 248;
 // Distanza fra le due rotaie nell'immagine del binario, in pixel.
 const RAILS = 196;
 
@@ -79,10 +79,12 @@ function place() {
   document.body.style.setProperty('--across', `${across}px`);
   const full = Math.min((along * (portrait ? 0.74 : 0.96)) / W, (across * 0.86) / H);
   document.body.style.setProperty('--k', (full * COACH_WIDTH) / RAILS);
-  const scale = zoom ? Math.min(along / (zoom.width + 90), across / 140, 5) : full;
+  const scale = zoom ? Math.min(along / (zoom.width + 90), across / 290, 5) : full;
   const x = zoom ? zoom.x : W / 2;
-  const y = zoom ? zoom.y - TOP : H / 2;
+  const y = H / 2;
   const turn = portrait ? -90 : 0;
+  // Il binario segue lo stesso ingrandimento della carrozza.
+  document.getElementById('ground').style.transform = `scale(${scale / full}) translate(${full * (W / 2 - x)}px, 0)`;
   stage.style.setProperty('--label-turn', `${-turn}deg`);
   stage.style.transform = `translate(${innerWidth / 2}px, ${innerHeight / 2}px) rotate(${turn}deg) scale(${scale}) translate(${-x}px, ${-y}px)`;
 }
