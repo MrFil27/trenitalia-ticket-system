@@ -26,7 +26,7 @@ export function canvasPlane(w: number, h: number, draw: (ctx: CanvasRenderingCon
 
 export function tableFor(car: Car, bay: Bay) {
   const g = new THREE.Group();
-  g.position.x = bay.x;
+  g.position.x = bay.tableX ?? bay.x;
 
   if (car.kind === 'executive') {
     for (const seat of bay.seats) {
@@ -37,6 +37,8 @@ export function tableFor(car: Car, bay: Bay) {
     return g;
   }
 
+  if (bay.tableX === null) return g;
+
   const width = bay.sizeZ * 0.78;
   const z = bay.z + bay.side * 0.08;
   for (const dz of [-1, 1]) g.add(box(0.52, 0.035, width / 2 - 0.012, MAT.tableTop, 0, 0.74, z + (dz * width) / 4, 0.012));
@@ -44,13 +46,6 @@ export function tableFor(car: Car, bay: Bay) {
   g.add(box(0.09, 0.72, 0.09, MAT.metal, 0, 0.36, bay.side * 1.3, 0.03));
   g.add(cylinder(0.038, 0.03, 0.095, MAT.cup, 0.12, 0.81, z + bay.side * 0.18));
   if (bay.index % 3 === 0) g.add(box(0.23, 0.018, 0.33, MAT.laptop, -0.1, 0.767, z - bay.side * 0.1, 0.006));
-
-  if (car.kind === 'business' || car.kind === 'bistro') {
-    const edge = DIM.bayLength / 2 + 0.06;
-    const screen = box(0.025, 0.55, bay.sizeZ, MAT.glass, edge, 1.15, bay.z);
-    screen.castShadow = false;
-    g.add(screen, box(0.04, 0.04, bay.sizeZ, MAT.metal, edge, 1.44, bay.z, 0.01));
-  }
   return g;
 }
 
@@ -96,15 +91,23 @@ export function buildBar() {
   return g;
 }
 
+export function quietDivider(x: number) {
+  const g = new THREE.Group();
+  for (const [z, depth] of [[-0.8, 1.25], [1.06, 0.72]]) {
+    const pane = box(0.03, 1.75, depth, MAT.glass, x, 0.88, z);
+    pane.castShadow = false;
+    g.add(pane, box(0.05, 0.05, depth, MAT.metal, x, 1.76, z, 0.015));
+  }
+  return g;
+}
+
 export function buildMeetingRoom() {
   const g = new THREE.Group();
-  const x = -8;
-  g.add(box(2.1, 0.06, 0.62, MAT.stone, x, 0.76, 0.1, 0.025));
-  g.add(box(1.5, 0.012, 0.1, MAT.light, x, 0.797, 0.1));
-  g.add(box(0.5, 0.72, 0.22, MAT.metal, x, 0.37, 0.1, 0.05));
-  const places: [number, number, number][] = [
-    [-0.7, -0.62, 1], [0.35, -0.62, 1], [-0.7, 0.85, -1], [0.35, 0.85, -1],
-  ];
+  const x = -5;
+  const z = -0.45;
+  g.add(box(2.1, 0.06, 0.55, MAT.stone, x, 0.76, z, 0.025));
+  g.add(box(1.5, 0.012, 0.1, MAT.light, x, 0.797, z));
+  g.add(box(0.5, 0.72, 0.22, MAT.metal, x, 0.37, z, 0.05));
   const chair = (cx: number, cz: number, angle: number) => {
     const c = new THREE.Group();
     c.add(cylinder(0.2, 0.22, 0.03, MAT.metal, 0, 0.03, 0), cylinder(0.035, 0.035, 0.42, MAT.metal, 0, 0.24, 0));
@@ -113,16 +116,15 @@ export function buildMeetingRoom() {
     c.rotation.y = angle;
     g.add(c);
   };
-  for (const [dx, z, dir] of places) chair(x + dx, z, (-dir * -Math.PI) / 2);
-  chair(x - 1.42, 0.1, 0);
-  for (const end of [-1.95, 1.55]) {
-    for (const side of [-1, 1]) {
-      const pane = box(0.03, 1.8, 0.95, MAT.glass, x + end, 0.9, side * 0.96);
-      pane.castShadow = false;
-      g.add(pane, box(0.05, 0.05, 0.95, MAT.metal, x + end, 1.8, side * 0.96, 0.015));
-    }
+  for (const dx of [-0.55, 0.5]) {
+    chair(x + dx, z - 0.6, -Math.PI / 2);
+    chair(x + dx, z + 0.6, Math.PI / 2);
   }
-  g.add(box(0.05, 0.42, 0.68, MAT.black, x - 1.9, 1.45, 0.1, 0.015));
-  g.add(box(0.012, 0.36, 0.62, MAT.screen, x - 1.87, 1.45, 0.1));
+  chair(x - 1.45, z, 0);
+  const pane = box(3.7, 1.8, 0.03, MAT.glass, x - 0.15, 0.9, 0.62);
+  pane.castShadow = false;
+  g.add(pane, box(3.7, 0.05, 0.05, MAT.metal, x - 0.15, 1.8, 0.62, 0.015));
+  g.add(box(0.05, 0.42, 0.68, MAT.black, x - 2, 1.45, z, 0.015));
+  g.add(box(0.012, 0.36, 0.62, MAT.screen, x - 1.97, 1.45, z));
   return g;
 }

@@ -42,7 +42,6 @@ function loft() {
   return geo;
 }
 
-/** La livrea del muso è calcolata per pixel, così le linee restano nette. */
 function noseLivery() {
   const material = MAT.livery.clone();
   material.onBeforeCompile = (shader) => {

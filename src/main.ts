@@ -216,7 +216,7 @@ canvas.addEventListener('pointermove', (e) => {
       canvas.style.cursor = 'pointer';
     }
   } else if (view.mode === 'bay' && seat) {
-    const state = { free: 'libero', taken: 'occupato', picked: 'selezionato' }[seat.seat.state];
+    const state = seat.seat.blocked ? 'non disponibile' : { free: 'libero', taken: 'occupato', picked: 'selezionato' }[seat.seat.state];
     text = `${where(seat)} · ${state}`;
     canvas.style.cursor = seat.seat.state === 'taken' ? 'not-allowed' : 'pointer';
   }
@@ -236,7 +236,7 @@ canvas.addEventListener('pointerup', (e) => {
     if (bay) go({ mode: 'bay', bay });
   } else if (view.mode === 'bay') {
     if (bay && bay !== view.bay) go({ mode: 'bay', bay }, 0.9);
-    else if (seat?.seat.state === 'taken') flash('Posto occupato');
+    else if (seat?.seat.state === 'taken') flash(seat.seat.blocked ? 'Posto non disponibile' : 'Posto occupato');
     else if (seat) {
       if (seat.seat.state === 'free') setPicked(seat, true);
       go({ mode: 'seat', seat }, 1.6);

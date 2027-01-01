@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { carCenterX, DIM } from './config';
 import { box } from './geometry';
-import { buildBar, buildMeetingRoom, canvasPlane, tableFor } from './interiors';
+import { buildBar, buildMeetingRoom, canvasPlane, quietDivider, tableFor } from './interiors';
 import { CLASS_MAT, MAT } from './materials';
 import type { Car } from './model';
 import { SeatView } from './seat';
@@ -90,6 +90,7 @@ export class CarriageView {
       this.interior.add(bar);
     }
     if (car.kind === 'executive') this.interior.add(buildMeetingRoom());
+    if (car.dividerX !== null) this.interior.add(quietDivider(car.dividerX));
 
     this.buildCeiling();
     this.buildRoof();

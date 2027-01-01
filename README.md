@@ -1,6 +1,6 @@
 # Scegli il posto
 
-Prototipo 3D, non ufficiale, per scegliere il posto su un treno ad alta velocità ispirato al Frecciarossa 1000. Non è un prodotto Trenitalia e non vende biglietti. Posti e occupazione sono inventati. Il treno ha 8 carrozze con interni diversi per classe (Executive con sala riunioni, Business, Business con bar, Premium, Standard).
+Prototipo 3D, non ufficiale, per scegliere il posto su un treno ad alta velocità ispirato al Frecciarossa 1000. Non è un prodotto Trenitalia e non vende biglietti. Il treno ha 8 carrozze con interni diversi per classe (Executive con sala riunioni, Business, Business con bar, Premium, Standard).
 
 ## Avvio
 
@@ -35,6 +35,6 @@ npm run dev
 | `src/camera.ts` | Inquadrature e transizioni |
 | `src/main.ts` | Luci, interazioni e interfaccia |
 
-## Limiti noti
+## Fonti e limiti
 
-Colori e arredi seguono le foto del treno. La disposizione dei posti è plausibile ma non è quella reale, perché non è ancora stata confrontata con una piantina. Non ci sono bagagliere né bagni, e non c'è la foto degli interni Premium.
+La numerazione, l'orientamento dei sedili, i tavoli e i posti non disponibili seguono la [piantina pubblicata su Seat61](https://www.seat61.com/reference/trainseatplans/Frecciarossa-1000-seat-plan.pdf), riportata a occhio nelle misure. Colori e arredi seguono alcune foto del treno. Bagagliere e bagni non sono modellati e degli interni Premium non c'era una foto. L'occupazione dei posti è inventata.

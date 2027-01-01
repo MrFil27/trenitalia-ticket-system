@@ -87,7 +87,11 @@ export class SeatView {
     }
     g.add(chair);
 
-    if (seat.state === 'taken') g.add(passenger(seat.row + seat.letter.charCodeAt(0)));
+    if (seat.tray) {
+      g.add(box(0.22, 0.022, 0.36, MAT.tableTop, 0.4, 0.72, 0, 0.008));
+      g.add(box(0.14, 0.02, 0.04, MAT.metal, 0.56, 0.71, 0, 0.006));
+    }
+    if (seat.state === 'taken' && !seat.blocked) g.add(passenger(seat.row + seat.letter.charCodeAt(0)));
 
     this.ring.rotation.x = Math.PI / 2;
     this.ring.position.y = 0.55;
