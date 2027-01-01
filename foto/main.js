@@ -99,6 +99,8 @@ function render() {
   place();
 }
 
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('ground').pause();
+
 back.onclick = () => {
   zoom = null;
   render();
