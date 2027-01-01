@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:foto": "vite foto",
+    "build:foto": "vite build foto --config vite.config.ts --mode single"
   },
   "dependencies": {
     "three": "^0.188.0"

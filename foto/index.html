@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scegli il posto · concept non ufficiale</title>
+  </head>
+  <body>
+    <div class="ground" aria-hidden="true"><div class="track"></div></div>
+    <main id="stage">
+      <img src="./carrozza.webp" alt="Carrozza Standard vista dall'alto" draggable="false" />
+    </main>
+    <header class="card title">
+      <span class="badge">Concept non ufficiale</span>
+      <h1>Scegli il tuo posto</h1>
+      <p id="subtitle"></p>
+    </header>
+    <button id="back" class="card back" hidden>← Indietro</button>
+    <ul class="card legend">
+      <li><i class="free"></i>Libero</li>
+      <li><i class="taken"></i>Occupato</li>
+      <li><i class="picked"></i>Selezionato</li>
+    </ul>
+    <p class="card summary" id="summary"></p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

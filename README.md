@@ -42,3 +42,7 @@ Ogni gruppo di posti ha il proprio finestrino, calcolato da `src/windows.ts` a p
 ## Fonti e limiti
 
 La numerazione, l'orientamento dei sedili, i tavoli e i posti non disponibili seguono la [piantina pubblicata su Seat61](https://www.seat61.com/reference/trainseatplans/Frecciarossa-1000-seat-plan.pdf), riportata a occhio nelle misure. Colori e arredi seguono alcune foto del treno. Bagagliere e bagni non sono modellati e degli interni Premium non c'era una foto. L'occupazione dei posti è inventata.
+
+## Versione fotografica
+
+In `foto/` c'è una seconda prova, senza 3D. La carrozza è un'immagine generata con l'AI e i posti sono pulsanti disposti sopra. `npm run dev:foto` la avvia, `npm run build:foto` crea il file unico `foto/dist/index.html`.
